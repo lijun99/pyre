@@ -55,6 +55,8 @@ public:
     auto strategy() const -> const string_t &;
     // a view of my cells that python may read but not write, sharing them and their keeper
     auto readonly() const -> AnyGrid;
+    // the address of my first cell, as an integer, for code that takes raw pointers
+    auto address() const -> std::uintptr_t;
 
     // item access
 public:
