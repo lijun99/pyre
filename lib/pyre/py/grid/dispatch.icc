@@ -12,10 +12,11 @@
 #include "dispatch.h"
 
 
-// call {f} with the native type of the cell named {cell}
+// call {f} with the integer type of the cell named {cell}
 template <class functionT>
 auto
-pyre::py::grid::dispatchBase(const string_t & cell, const string_t & requested, functionT && f)
+pyre::py::grid::dispatchInteger(
+    const string_t & cell, const string_t & requested, functionT && f)
 {
     // signed integers
     if (cell == "int8")
@@ -35,6 +36,16 @@ pyre::py::grid::dispatchBase(const string_t & cell, const string_t & requested, 
         return f.template operator()<pyre::memory::uint32_t>();
     if (cell == "uint64")
         return f.template operator()<pyre::memory::uint64_t>();
+    // anything else is a caller mistake, refused with a python exception
+    throw py::value_error("unsupported grid cell type '" + requested + "'");
+}
+
+
+// call {f} with the native type of the cell named {cell}
+template <class functionT>
+auto
+pyre::py::grid::dispatchBase(const string_t & cell, const string_t & requested, functionT && f)
+{
     // floating point
     if (cell == "float32")
         return f.template operator()<pyre::memory::float32_t>();
@@ -45,8 +56,46 @@ pyre::py::grid::dispatchBase(const string_t & cell, const string_t & requested, 
         return f.template operator()<pyre::memory::complex64_t>();
     if (cell == "complex128")
         return f.template operator()<pyre::memory::complex128_t>();
-    // anything else is a caller mistake, refused with a python exception
-    throw py::value_error("unsupported grid cell type '" + requested + "'");
+    // everything else is an integer, or a mistake that the integers refuse
+    return dispatchInteger(cell, requested, std::forward<functionT>(f));
+}
+
+
+// call {f} with the radar sample whose counts are named {counts}
+template <class functionT>
+auto
+pyre::py::grid::dispatchSample(
+    const string_t & counts, const string_t & requested, functionT && f)
+{
+    // the marker is the last two characters, if there is room for a count name before them
+    if (counts.size() > 2) {
+        // the base name
+        const auto base = counts.substr(0, counts.size() - 2);
+        // and the marker
+        const auto marker = counts.substr(counts.size() - 2);
+        // big endian
+        if (marker == "be") {
+            // a sample of big endian counts
+            return dispatchInteger(base, requested, [&]<class countT>() {
+                // by handing {f} the sample
+                return f.template operator()<pyre::memory::iq_t<pyre::memory::big_t<countT>>>();
+            });
+        }
+        // little endian
+        if (marker == "le") {
+            // a sample of little endian counts
+            return dispatchInteger(base, requested, [&]<class countT>() {
+                // by handing {f} the sample
+                return f
+                    .template operator()<pyre::memory::iq_t<pyre::memory::little_t<countT>>>();
+            });
+        }
+    }
+    // without a marker, a sample of native counts
+    return dispatchInteger(counts, requested, [&]<class countT>() {
+        // by handing {f} the sample
+        return f.template operator()<pyre::memory::iq_t<countT>>();
+    });
 }
 
 
@@ -55,6 +104,11 @@ template <class functionT>
 auto
 pyre::py::grid::dispatchCell(const string_t & cell, functionT && f)
 {
+    // radar samples are named {iq} followed by the name of their counts
+    if (cell.starts_with("iq")) {
+        // so their counts choose the sample
+        return dispatchSample(cell.substr(2), cell, std::forward<functionT>(f));
+    }
     // the marker is the last two characters, if there is room for a base name before them
     if (cell.size() > 2) {
         // the base name
