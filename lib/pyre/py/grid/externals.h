@@ -10,6 +10,7 @@
 
 // externals
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <stdexcept>
@@ -28,6 +29,8 @@
 #include <pyre/py/memory/format.h>
 // radar samples cross into python as the pair of their counts
 #include <pyre/py/memory/IQ.h>
+// the structures of the dlpack exchange protocol
+#include "dlpack.h"
 
 
 // type aliases
