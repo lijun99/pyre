@@ -179,6 +179,7 @@ function(pyre_pyreModule)
     extensions/pyre/flow/tiles.cc
     extensions/pyre/flow/variables.cc
     extensions/pyre/grid/__init__.cc
+    extensions/pyre/grid/engine.cc
     extensions/pyre/memory/__init__.cc
     extensions/pyre/memory/cells.cc
     extensions/pyre/memory/buffers.cc
