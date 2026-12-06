@@ -20,7 +20,9 @@ class Scanner(pyre.parsing.sws):
 
     # my tokens, in addition to the three inherited from {pyre.parsing.scanner}
     section = pyre_token(pattern=r"\w[-.\w]*(\s*#\s*\w[-.\w]*)?", tail=r"\s*:")
-    assignment = pyre_token(pattern=r"[^=]+", tail=r"\s*=")
+    # a line that starts with a comment holds no assignment, as its indentation says
+    assignment = pyre_token(head=r"(?!\s*;)", pattern=r"[^=]+", tail=r"\s*=")
+    # a comment runs from an unescaped semicolon to the end of the line
     comment = pyre_token(head=r"(?<!\\);", pattern=".*", tail="$")
 
     # interface
